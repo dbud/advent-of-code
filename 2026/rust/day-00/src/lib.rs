@@ -34,11 +34,13 @@ pub fn part2(input: &str) -> Result<u64, Error> {
 
 #[cfg(test)]
 mod tests {
+    use indoc::indoc;
     use rstest::rstest;
 
     use super::*;
 
-    const EXAMPLE: &str = "";
+    const EXAMPLE: &str = indoc! {"
+    "};
 
     #[rstest]
     #[case(EXAMPLE, 0)]

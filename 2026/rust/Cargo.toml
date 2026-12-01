@@ -28,6 +28,7 @@ glam = "0.34"
 rayon = "1.12"
 
 rstest = "0.29"
+indoc = "2.0"
 insta = "1.49"
 proptest = "1.12"
 test-log = { version = "0.2", features = ["trace"] }
