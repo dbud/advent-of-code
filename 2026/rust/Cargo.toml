@@ -1,0 +1,54 @@
+[workspace]
+resolver = "3"
+members = ["aoc-common"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+aoc-common = { path = "aoc-common" }
+
+winnow = "1.0"
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+itertools = "0.15"
+rustc-hash = "2.1"
+indexmap = "2.14"
+smallvec = "1.16"
+arrayvec = "0.7"
+bitvec = "1.1"
+petgraph = "0.8"
+num = "0.4"
+glam = "0.34"
+rayon = "1.12"
+
+rstest = "0.29"
+insta = "1.49"
+proptest = "1.12"
+test-log = { version = "0.2", features = ["trace"] }
+criterion = "0.8"
+
+clap = { version = "4.6", features = ["derive"] }
+ureq = "3.5"
+dotenvy = "0.15"
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+
+[profile.profiling]
+inherits = "release"
+debug = true
