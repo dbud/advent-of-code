@@ -6,7 +6,7 @@ use anyhow::{Context, bail};
 use crate::Day;
 
 pub fn create(root: &Path, day: Day) -> anyhow::Result<()> {
-    let template = root.join("daily-template");
+    let template = root.join("day-00");
     let target = root.join(day.to_string());
     if !template.is_dir() {
         bail!("template not found at {}", template.display());
@@ -17,11 +17,7 @@ pub fn create(root: &Path, day: Day) -> anyhow::Result<()> {
 
     let name = day.to_string();
     let ident = name.replace('-', "_");
-    copy_dir(
-        &template,
-        &target,
-        &[("{{name}}", &name), ("{{ident}}", &ident)],
-    )?;
+    copy_dir(&template, &target, &[("day-00", &name), ("day_00", &ident)])?;
     println!("created {}", target.display());
     Ok(())
 }

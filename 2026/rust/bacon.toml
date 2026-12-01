@@ -1,0 +1,4 @@
+default_job = "clippy-all"
+
+[keybindings]
+n = "job:nextest"
