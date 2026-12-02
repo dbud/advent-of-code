@@ -1,0 +1,9 @@
+{
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "linkedProjects": ["./2026/rust/Cargo.toml"]
+      }
+    }
+  }
+}
