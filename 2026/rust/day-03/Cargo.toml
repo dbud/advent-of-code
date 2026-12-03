@@ -12,6 +12,7 @@ thiserror.workspace = true
 tracing.workspace = true
 winnow.workspace = true
 itertools.workspace = true
+rustc-hash.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 use itertools::Itertools;
 use thiserror::Error;
@@ -14,7 +14,7 @@ pub enum Error {
     Parse(String),
 }
 
-pub type Puzzle = HashSet<(i64, i64)>;
+pub type Puzzle = FxHashSet<(i64, i64)>;
 
 pub fn parse(input: &str) -> Result<Puzzle, Error> {
     puzzle
