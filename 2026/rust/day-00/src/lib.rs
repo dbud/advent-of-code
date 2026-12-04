@@ -21,13 +21,13 @@ fn puzzle(_input: &mut &str) -> ModalResult<Puzzle> {
 }
 
 #[tracing::instrument(skip(input))]
-pub fn part1(input: &str) -> Result<u64, Error> {
+pub fn part1(input: &str) -> Result<usize, Error> {
     let _puzzle = parse(input)?;
     todo!("part 1")
 }
 
 #[tracing::instrument(skip(input))]
-pub fn part2(input: &str) -> Result<u64, Error> {
+pub fn part2(input: &str) -> Result<usize, Error> {
     let _puzzle = parse(input)?;
     todo!("part 2")
 }
@@ -45,14 +45,14 @@ mod tests {
     #[rstest]
     #[case(EXAMPLE, 0)]
     #[test_log::test]
-    fn part1_examples(#[case] input: &str, #[case] expected: u64) {
+    fn part1_examples(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(part1(input).unwrap(), expected);
     }
 
     #[rstest]
     #[case(EXAMPLE, 0)]
     #[test_log::test]
-    fn part2_examples(#[case] input: &str, #[case] expected: u64) {
+    fn part2_examples(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(part2(input).unwrap(), expected);
     }
 }
