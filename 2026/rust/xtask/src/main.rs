@@ -95,7 +95,7 @@ fn main() -> anyhow::Result<()> {
                 "-p",
                 &day.to_string(),
                 "--bin",
-                part.bin(),
+                &format!("{day}-{}", part.bin()),
             ],
         ),
         Cmd::Bench { day } => cargo(&root, &["bench", "-p", &day.to_string()]),
