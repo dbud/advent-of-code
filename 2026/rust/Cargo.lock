@@ -346,7 +346,6 @@ dependencies = [
  "aoc-common",
  "criterion",
  "indoc",
- "itertools 0.15.0",
  "rstest",
  "test-log",
  "thiserror",

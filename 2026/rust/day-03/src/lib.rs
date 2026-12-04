@@ -1,4 +1,3 @@
-use itertools::Itertools;
 use thiserror::Error;
 use winnow::{ascii::line_ending, combinator::separated, prelude::*, token::take_while};
 
@@ -69,14 +68,17 @@ fn row<'a>(input: &mut &'a str) -> ModalResult<&'a str> {
     take_while(1.., ['#', '.']).parse_next(input)
 }
 
+fn pairs(points: &[(i64, i64)]) -> impl Iterator<Item = [(i64, i64); 2]> + '_ {
+    points
+        .iter()
+        .enumerate()
+        .flat_map(|(i, &a)| points[i + 1..].iter().map(move |&b| [a, b]))
+}
+
 #[tracing::instrument(skip(input))]
 pub fn part1(input: &str) -> Result<usize, Error> {
     let puzzle = parse(input)?;
-    let squares = puzzle
-        .points
-        .iter()
-        .copied()
-        .array_combinations()
+    let squares = pairs(&puzzle.points)
         .filter(|&[(x1, y1), (x2, y2)]| {
             let side = (x2 - x1).abs();
             let x0 = x1.min(x2);
@@ -92,11 +94,7 @@ pub fn part1(input: &str) -> Result<usize, Error> {
 #[tracing::instrument(skip(input))]
 pub fn part2(input: &str) -> Result<usize, Error> {
     let puzzle = parse(input)?;
-    let squares = puzzle
-        .points
-        .iter()
-        .copied()
-        .array_combinations()
+    let squares = pairs(&puzzle.points)
         .filter(|&[(x1, y1), (x2, y2)]| {
             let ((x0, y0), (dx, dy)) = if x2 > x1 {
                 ((x1, y1), (x2 - x1, y2 - y1))
