@@ -1,12 +1,6 @@
-use rustc_hash::FxHashSet;
-
 use itertools::Itertools;
 use thiserror::Error;
-use winnow::{
-    ascii::line_ending,
-    combinator::{alt, repeat, separated},
-    prelude::*,
-};
+use winnow::{ascii::line_ending, combinator::separated, prelude::*, token::take_while};
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -14,7 +8,46 @@ pub enum Error {
     Parse(String),
 }
 
-pub type Puzzle = FxHashSet<(i64, i64)>;
+pub struct Puzzle {
+    width: usize,
+    height: usize,
+    cells: Vec<bool>,
+    points: Vec<(i64, i64)>,
+}
+
+impl Puzzle {
+    fn new(rows: &[&str]) -> Self {
+        let width = rows[0].len();
+        let height = rows.len();
+        let cells = rows
+            .iter()
+            .flat_map(|row| row.bytes())
+            .map(|b| b == b'#')
+            .collect();
+        let points = (0..)
+            .zip(rows)
+            .flat_map(|(y, row)| {
+                (0..)
+                    .zip(row.bytes())
+                    .filter(|&(_, b)| b == b'#')
+                    .map(move |(x, _)| (x, y))
+            })
+            .collect();
+        Self {
+            width,
+            height,
+            cells,
+            points,
+        }
+    }
+
+    fn contains(&self, (x, y): (i64, i64)) -> bool {
+        let (Ok(x), Ok(y)) = (usize::try_from(x), usize::try_from(y)) else {
+            return false;
+        };
+        x < self.width && y < self.height && self.cells[y * self.width + x]
+    }
+}
 
 pub fn parse(input: &str) -> Result<Puzzle, Error> {
     puzzle
@@ -23,37 +56,24 @@ pub fn parse(input: &str) -> Result<Puzzle, Error> {
 }
 
 fn puzzle(input: &mut &str) -> ModalResult<Puzzle> {
-    grid.map(to_points).parse_next(input)
+    rows.verify(|rows: &Vec<&str>| rows.iter().all(|r| r.len() == rows[0].len()))
+        .map(|rows| Puzzle::new(&rows))
+        .parse_next(input)
 }
 
-fn to_points(rows: Vec<Vec<bool>>) -> Puzzle {
-    (0..)
-        .zip(rows)
-        .flat_map(|(y, line)| {
-            (0..)
-                .zip(line)
-                .filter(|&(_, b)| b)
-                .map(move |(x, _)| (x, y))
-        })
-        .collect()
-}
-
-fn cell(input: &mut &str) -> ModalResult<bool> {
-    alt(('#'.value(true), '.'.value(false))).parse_next(input)
-}
-
-fn row(input: &mut &str) -> ModalResult<Vec<bool>> {
-    repeat(1.., cell).parse_next(input)
-}
-
-fn grid(input: &mut &str) -> ModalResult<Vec<Vec<bool>>> {
+fn rows<'a>(input: &mut &'a str) -> ModalResult<Vec<&'a str>> {
     separated(1.., row, line_ending).parse_next(input)
+}
+
+fn row<'a>(input: &mut &'a str) -> ModalResult<&'a str> {
+    take_while(1.., ['#', '.']).parse_next(input)
 }
 
 #[tracing::instrument(skip(input))]
 pub fn part1(input: &str) -> Result<usize, Error> {
     let puzzle = parse(input)?;
     let squares = puzzle
+        .points
         .iter()
         .copied()
         .array_combinations()
@@ -62,8 +82,8 @@ pub fn part1(input: &str) -> Result<usize, Error> {
             let x0 = x1.min(x2);
             y1 == y2
                 && side > 0
-                && puzzle.contains(&(x0, y1 + side))
-                && puzzle.contains(&(x0 + side, y1 + side))
+                && puzzle.contains((x0, y1 + side))
+                && puzzle.contains((x0 + side, y1 + side))
         })
         .count();
     Ok(squares)
@@ -73,6 +93,7 @@ pub fn part1(input: &str) -> Result<usize, Error> {
 pub fn part2(input: &str) -> Result<usize, Error> {
     let puzzle = parse(input)?;
     let squares = puzzle
+        .points
         .iter()
         .copied()
         .array_combinations()
@@ -84,8 +105,8 @@ pub fn part2(input: &str) -> Result<usize, Error> {
             };
             dy >= 0
                 && dx > 0
-                && puzzle.contains(&(x0 + dy, y0 - dx))
-                && puzzle.contains(&(x0 + dx + dy, y0 + dy - dx))
+                && puzzle.contains((x0 + dy, y0 - dx))
+                && puzzle.contains((x0 + dx + dy, y0 + dy - dx))
         })
         .count();
     Ok(squares)
