@@ -1,0 +1,39 @@
+[package]
+name = "day-05"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+aoc-common.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+winnow.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+indoc.workspace = true
+rstest.workspace = true
+test-log.workspace = true
+
+[lib]
+bench = false
+
+[[bin]]
+name = "day-05-part1"
+path = "src/bin/part1.rs"
+bench = false
+
+[[bin]]
+name = "day-05-part2"
+path = "src/bin/part2.rs"
+bench = false
+
+[[bench]]
+name = "bench"
+harness = false
+
+[lints]
+workspace = true
