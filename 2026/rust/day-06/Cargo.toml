@@ -12,6 +12,7 @@ tracing.workspace = true
 winnow.workspace = true
 arrayvec.workspace = true
 glam.workspace = true
+rustc-hash.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true

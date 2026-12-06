@@ -1,24 +1,96 @@
-use std::collections::VecDeque;
+use std::collections::{VecDeque, hash_map::Entry};
+use std::ops::Index;
 
 use anyhow::{Context, anyhow, ensure};
 use arrayvec::ArrayVec;
 use glam::{DMat3, DVec3, IVec2};
+use rustc_hash::FxHashMap;
 use winnow::{
     ascii::{dec_uint, line_ending},
     combinator::{opt, repeat, separated, separated_pair, terminated},
     prelude::*,
 };
 
-pub type AdjVec = ArrayVec<usize, 4>;
-pub type Graph = Vec<AdjVec>;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Node(usize);
 
-fn connect(adj: &mut Graph, a: usize, b: usize) {
-    let max = a.max(b);
-    if adj.len() <= max {
-        adj.resize_with(max + 1, AdjVec::new);
+#[derive(Debug, Default)]
+pub struct Graph {
+    ids: Vec<usize>,
+    nodes: FxHashMap<usize, Node>,
+    adj: Vec<ArrayVec<Node, 4>>,
+}
+
+impl Graph {
+    pub fn connect(&mut self, a: usize, b: usize) {
+        let a = self.intern(a);
+        let b = self.intern(b);
+        self.adj[a.0].push(b);
+        self.adj[b.0].push(a);
     }
-    adj[a].push(b);
-    adj[b].push(a);
+
+    fn intern(&mut self, id: usize) -> Node {
+        match self.nodes.entry(id) {
+            Entry::Occupied(entry) => *entry.get(),
+            Entry::Vacant(entry) => {
+                let node = Node(self.ids.len());
+                self.ids.push(id);
+                self.adj.push(ArrayVec::new());
+                *entry.insert(node)
+            }
+        }
+    }
+
+    pub fn node_count(&self) -> usize {
+        self.ids.len()
+    }
+
+    pub fn node(&self, id: usize) -> Option<Node> {
+        self.nodes.get(&id).copied()
+    }
+
+    pub fn id(&self, node: Node) -> usize {
+        self.ids[node.0]
+    }
+
+    pub fn nodes(&self) -> impl Iterator<Item = Node> + use<> {
+        (0..self.ids.len()).map(Node)
+    }
+
+    pub fn neighbours(&self, node: Node) -> &[Node] {
+        &self.adj[node.0]
+    }
+
+    pub fn distances(&self, from: Node) -> Distances {
+        let mut dist = vec![usize::MAX; self.node_count()];
+        dist[from.0] = 0;
+        let mut queue = VecDeque::from([from]);
+        while let Some(node) = queue.pop_front() {
+            for &next in self.neighbours(node) {
+                if dist[next.0] == usize::MAX {
+                    dist[next.0] = dist[node.0] + 1;
+                    queue.push_back(next);
+                }
+            }
+        }
+        Distances(dist)
+    }
+}
+
+pub struct Distances(Vec<usize>);
+
+impl Distances {
+    pub fn iter(&self) -> impl Iterator<Item = (Node, usize)> + '_ {
+        self.0.iter().enumerate().map(|(i, &d)| (Node(i), d))
+    }
+}
+
+impl Index<Node> for Distances {
+    type Output = usize;
+
+    fn index(&self, node: Node) -> &usize {
+        &self.0[node.0]
+    }
 }
 
 pub fn parse(input: &str) -> anyhow::Result<Graph> {
@@ -37,64 +109,59 @@ fn line(input: &mut &str) -> ModalResult<(usize, Vec<usize>)> {
 
 fn graph(input: &mut &str) -> ModalResult<Graph> {
     repeat(1.., terminated(line, opt(line_ending)))
-        .fold(Vec::new, |mut adj: Graph, (a, ids)| {
+        .fold(Graph::default, |mut graph: Graph, (a, ids)| {
             for b in ids {
-                connect(&mut adj, a, b);
+                graph.connect(a, b);
             }
-            adj
+            graph
         })
         .parse_next(input)
 }
 
 struct Survey {
     n: usize,
-    da: Vec<usize>,
-    db: Vec<usize>,
+    da: Distances,
+    db: Distances,
 }
 
 impl Survey {
-    fn new(adj: &Graph) -> anyhow::Result<Self> {
-        let corners: [usize; 4] = adj
-            .iter()
-            .enumerate()
-            .filter_map(|(id, a)| (a.len() == 2).then_some(id))
+    fn new(graph: &Graph) -> anyhow::Result<Self> {
+        let corners: [Node; 4] = graph
+            .nodes()
+            .filter(|&node| graph.neighbours(node).len() == 2)
             .collect::<Vec<_>>()
             .try_into()
             .ok()
             .context("a grid has 4 corners")?;
 
-        let count = adj.iter().filter(|a| !a.is_empty()).count();
+        let count = graph.node_count();
         let n = count.isqrt();
         ensure!(n * n == count, "the number of lights is not a square");
 
         let ca = corners[0];
-        let da = bfs(adj, ca);
+        let da = graph.distances(ca);
 
         let cb = corners
             .into_iter()
             .find(|&c| da[c] == n - 1)
             .context("another corner should be on a diagonal")?;
 
-        let db = bfs(adj, cb);
+        let db = graph.distances(cb);
 
         Ok(Self { n, da, db })
     }
 
-    fn center(&self) -> anyhow::Result<usize> {
+    fn center(&self) -> anyhow::Result<Node> {
         let half = self.n - 1;
         self.da
             .iter()
-            .zip(&self.db)
-            .position(|(&a, &b)| a == half && b == half)
+            .find_map(|(node, a)| (a == half && self.db[node] == half).then_some(node))
             .context("center is the intersection of the diagonals")
     }
 
-    fn coord(&self, id: usize) -> anyhow::Result<IVec2> {
-        let dist = |d: &[usize]| -> anyhow::Result<i32> {
-            Ok(i32::try_from(d.get(id).copied().context("no such light")?)?)
-        };
-        let a = dist(&self.da)?;
-        let b = dist(&self.db)?;
+    fn coord(&self, node: Node) -> anyhow::Result<IVec2> {
+        let a = i32::try_from(self.da[node]).context("light is unreachable")?;
+        let b = i32::try_from(self.db[node]).context("light is unreachable")?;
         let side = i32::try_from(self.n)? - 1;
         let y = (a + b - side) / 2;
         debug_assert_eq!(a + b - side, 2 * y);
@@ -103,23 +170,8 @@ impl Survey {
     }
 }
 
-fn bfs(adj: &Graph, from: usize) -> Vec<usize> {
-    let mut dist = vec![usize::MAX; adj.len()];
-    dist[from] = 0;
-    let mut queue = VecDeque::from([from]);
-    while let Some(node) = queue.pop_front() {
-        for &next in &adj[node] {
-            if dist[next] == usize::MAX {
-                dist[next] = dist[node] + 1;
-                queue.push_back(next);
-            }
-        }
-    }
-    dist
-}
-
-fn find_center(adj: &Graph) -> anyhow::Result<usize> {
-    Survey::new(adj)?.center()
+fn find_center(graph: &Graph) -> anyhow::Result<usize> {
+    Ok(graph.id(Survey::new(graph)?.center()?))
 }
 
 #[tracing::instrument(skip(input))]
@@ -137,10 +189,11 @@ const ANCHORS: [Anchor; 3] = [
 ];
 const TARGET: usize = 2026;
 
-fn locate(adj: &Graph, anchors: &[Anchor; 3], target: usize) -> anyhow::Result<IVec2> {
-    let survey = Survey::new(adj)?;
+fn locate(graph: &Graph, anchors: &[Anchor; 3], target: usize) -> anyhow::Result<IVec2> {
+    let survey = Survey::new(graph)?;
+    let node = |id: usize| graph.node(id).with_context(|| format!("no light {id}"));
     let lattice_col = |&(id, _): &Anchor| -> anyhow::Result<DVec3> {
-        Ok(survey.coord(id)?.as_dvec2().extend(1.0))
+        Ok(survey.coord(node(id)?)?.as_dvec2().extend(1.0))
     };
     let p = DMat3::from_cols(
         lattice_col(&anchors[0])?,
@@ -154,7 +207,7 @@ fn locate(adj: &Graph, anchors: &[Anchor; 3], target: usize) -> anyhow::Result<I
     ensure!(p.determinant().abs() > 1e-9, "anchors are collinear");
     let m = q * p.inverse();
 
-    let location = m * survey.coord(target)?.as_dvec2().extend(1.0);
+    let location = m * survey.coord(node(target)?)?.as_dvec2().extend(1.0);
 
     Ok(location.truncate().round().as_ivec2())
 }
@@ -192,18 +245,18 @@ mod tests {
 
     fn grid(n: usize, label: impl Fn(usize) -> usize) -> (Graph, usize) {
         let id = |x, y| label(y * n + x);
-        let mut adj = Graph::new();
+        let mut graph = Graph::default();
         for y in 0..n {
             for x in 0..n {
                 if x + 1 < n {
-                    connect(&mut adj, id(x, y), id(x + 1, y));
+                    graph.connect(id(x, y), id(x + 1, y));
                 }
                 if y + 1 < n {
-                    connect(&mut adj, id(x, y), id(x, y + 1));
+                    graph.connect(id(x, y), id(x, y + 1));
                 }
             }
         }
-        (adj, id(n / 2, n / 2))
+        (graph, id(n / 2, n / 2))
     }
 
     #[rstest]
