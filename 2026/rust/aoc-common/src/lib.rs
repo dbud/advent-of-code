@@ -18,7 +18,7 @@ pub fn read_input(manifest_dir: &str) -> anyhow::Result<String> {
 pub fn run<T, E>(manifest_dir: &str, solve: fn(&str) -> Result<T, E>) -> anyhow::Result<()>
 where
     T: Display,
-    E: std::error::Error + Send + Sync + 'static,
+    E: Into<anyhow::Error>,
 {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
@@ -27,7 +27,7 @@ where
 
     let input = read_input(manifest_dir)?;
     let start = Instant::now();
-    let answer = solve(&input)?;
+    let answer = solve(&input).map_err(Into::into)?;
     eprintln!("solved in {:?}", start.elapsed());
     println!("{answer}");
     Ok(())
