@@ -301,7 +301,6 @@ dependencies = [
  "indoc",
  "rstest",
  "test-log",
- "thiserror",
  "tracing",
  "winnow",
 ]

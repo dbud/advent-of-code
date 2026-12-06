@@ -1,19 +1,13 @@
-use thiserror::Error;
+use anyhow::anyhow;
 use winnow::prelude::*;
-
-#[derive(Debug, Error)]
-pub enum Error {
-    #[error("could not parse input:\n{0}")]
-    Parse(String),
-}
 
 #[derive(Debug)]
 pub struct Puzzle {}
 
-pub fn parse(input: &str) -> Result<Puzzle, Error> {
+pub fn parse(input: &str) -> anyhow::Result<Puzzle> {
     puzzle
         .parse(input.trim_end())
-        .map_err(|e| Error::Parse(e.to_string()))
+        .map_err(|e| anyhow!("could not parse input:\n{e}"))
 }
 
 fn puzzle(_input: &mut &str) -> ModalResult<Puzzle> {
@@ -21,13 +15,13 @@ fn puzzle(_input: &mut &str) -> ModalResult<Puzzle> {
 }
 
 #[tracing::instrument(skip(input))]
-pub fn part1(input: &str) -> Result<usize, Error> {
+pub fn part1(input: &str) -> anyhow::Result<usize> {
     let _puzzle = parse(input)?;
     todo!("part 1")
 }
 
 #[tracing::instrument(skip(input))]
-pub fn part2(input: &str) -> Result<usize, Error> {
+pub fn part2(input: &str) -> anyhow::Result<usize> {
     let _puzzle = parse(input)?;
     todo!("part 2")
 }
