@@ -476,6 +476,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "day-11"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "aoc-common",
+ "criterion",
+ "indoc",
+ "rstest",
+ "test-log",
+ "tracing",
+ "winnow",
+]
+
+[[package]]
 name = "dotenvy"
 version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
